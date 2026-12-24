@@ -13,6 +13,7 @@ import java.util.Set;
 import net.minecraft.block.Block;
 import net.minecraft.command.ICommand;
 import net.minecraft.entity.passive.EntityPig;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
@@ -32,6 +33,7 @@ import net.minecraftforge.event.CommandEvent;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.player.AchievementEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.entity.player.PlayerUseItemEvent;
 import net.minecraftforge.event.world.BlockEvent;
 
 import com.colen.tempora.Tempora;
@@ -325,24 +327,25 @@ public class PositionalLoggerTests {
             .thenSucceed();
     }
 
+    // Only a real player's. OpenComputers posts a right click as a fake player every time a program looks in an
+    // inventory, to ask if it's allowed to
     @GameTest(timeoutTicks = TIMEOUT_TICKS)
     public static void itemUseIsLogged(GameTestHelper helper) {
         GenericPositionalLogger<?> logger = TemporaEvents.itemUseLogger;
-        FakePlayer player = fakePlayer(helper, "item_use");
+        EntityPlayerMP player = player(helper, "item_use");
+        FakePlayer machine = fakePlayer(helper, "item_use_machine");
         Probe<List<PositionalEventInfo>> probe = new Probe<>(helper, "itemUseIsLogged");
 
         helper.startSequence()
-            .thenExecute("right click the air holding a stick", () -> {
-                player.inventory.mainInventory[player.inventory.currentItem] = new ItemStack(Items.stick);
-                PlayerInteractEvent event = new PlayerInteractEvent(
-                    player,
-                    PlayerInteractEvent.Action.RIGHT_CLICK_AIR,
-                    0,
-                    0,
-                    0,
-                    -1,
-                    helper.getWorld());
-                MinecraftForge.EVENT_BUS.post(event);
+            .thenExecute("a machine then a player right click holding a stick", () -> {
+                // Same spot and before the player, so once the player's is stored the machine's would have been too
+                machine.setPosition(player.posX, player.posY, player.posZ);
+                ItemStack stick = new ItemStack(Items.stick);
+                machine.inventory.mainInventory[machine.inventory.currentItem] = stick.copy();
+                player.inventory.mainInventory[player.inventory.currentItem] = stick;
+                postRightClick(helper, machine);
+                MinecraftForge.EVENT_BUS.post(new PlayerUseItemEvent.Start(machine, stick, 20));
+                postRightClick(helper, player);
             })
             .thenWaitUntil(
                 "item use is logged",
@@ -464,8 +467,20 @@ public class PositionalLoggerTests {
     }
 
     // Events logged where a fake player stands, for loggers that log at the player
+    private static void postRightClick(GameTestHelper helper, EntityPlayer player) {
+        MinecraftForge.EVENT_BUS.post(
+            new PlayerInteractEvent(
+                player,
+                PlayerInteractEvent.Action.RIGHT_CLICK_AIR,
+                0,
+                0,
+                0,
+                -1,
+                helper.getWorld()));
+    }
+
     static List<PositionalEventInfo> eventsAtPlayer(GameTestHelper helper, GenericPositionalLogger<?> logger,
-        FakePlayer player) throws Exception {
+        EntityPlayer player) throws Exception {
         return eventsNear(logger, helper.getWorld().provider.dimensionId, player.posX, player.posY, player.posZ, 0.01);
     }
 

@@ -7,6 +7,7 @@ import javax.annotation.Nullable;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerUseItemEvent;
 
@@ -52,6 +53,8 @@ public class ItemUseLogger extends GenericPositionalLogger<ItemUseEventInfo> {
         if (!isEnabledByConfig) return;
         if (isClientSide()) return;
         if (event.isCanceled()) return;
+        // Machines post this to ask if they can touch a block, OpenComputers on every inventory call a program makes
+        if (event.entityPlayer instanceof FakePlayer) return;
 
         if (event.action == PlayerInteractEvent.Action.RIGHT_CLICK_AIR
             || event.action == PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK) {
@@ -65,6 +68,7 @@ public class ItemUseLogger extends GenericPositionalLogger<ItemUseEventInfo> {
         if (!isEnabledByConfig) return;
         if (isClientSide()) return;
         if (event.isCanceled()) return;
+        if (event.entityPlayer instanceof FakePlayer) return;
 
         logItemUse(event.entityPlayer, event.entityPlayer.getCurrentEquippedItem());
     }
