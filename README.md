@@ -91,9 +91,9 @@ Every logger is one of two kinds:
     fully joined, e.g. for missing mods, isn't logged.
   - `weather` records each dimension's weather changing between clear, rain and thunder, whatever
     changed it (the weather cycle, `/weather`, another mod). Dimensions without a sky are skipped.
-  - `tps` records the server's TPS every `loggingIntervalSeconds` (default 60): the mean and
-    slowest tick time since the last record, and the TPS that mean works out to, as `/forge tps`
-    does.
+  - `tps` records the server's TPS every `loggingIntervalSeconds` (default 60): how many ticks ran
+    per second of real time since the last record, and their mean and slowest time. `/forge tps` goes
+    by the mean tick time instead, which hides freezes.
 
 Clicking coordinates in Tempora's chat output teleports you there, in any dimension, if you can use
 `/tempora`. Block changes also have a `[Trace]` button in chat, which shows the code path (stack trace) that

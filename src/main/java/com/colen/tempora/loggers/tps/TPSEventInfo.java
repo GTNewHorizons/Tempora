@@ -15,7 +15,8 @@ import com.colen.tempora.loggers.generic.column.Column;
 // Server TPS over one logging interval, ending at the event's timestamp
 public class TPSEventInfo extends GlobalEventInfo {
 
-    // Same as /forge tps, from the mean tick time, so 20 max
+    // Ticks that ran per second of real time, 20 max. 1.1.0 and older took it from the mean tick time like /forge tps,
+    // so their events say 20 even where the server froze
     @Column
     public double tps;
 
