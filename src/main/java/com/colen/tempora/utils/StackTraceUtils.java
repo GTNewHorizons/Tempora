@@ -35,6 +35,7 @@ public class StackTraceUtils {
 
         for (int i = SKIP; i < stack.length && classNames.size() < STACK_TRACE_DEPTH; i++) {
             StackTraceElement e = stack[i];
+            if (isReflection(e.getClassName())) continue;
 
             String entry = e.getClassName() + "#" + e.getMethodName() + ":" + e.getLineNumber();
 
@@ -42,6 +43,13 @@ public class StackTraceUtils {
         }
 
         return String.join(" -> ", classNames);
+    }
+
+    // Java's own frames for a reflective call. Their class names change after a few calls and every run (e.g.
+    // GeneratedMethodAccessor105), so with them in the same code gives a new trace each time
+    private static boolean isReflection(String className) {
+        return className.startsWith("sun.reflect.") || className.startsWith("jdk.internal.reflect.")
+            || className.equals("java.lang.reflect.Method");
     }
 
     // Trace ID, the first 8 bytes of its SHA-256. Same trace always gets the same ID across restarts and servers, so a
